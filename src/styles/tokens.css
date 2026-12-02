@@ -1,0 +1,35 @@
+/*
+ * Boutique-Industrial Design System Tokens — Digital Heroes Web-to-Print
+ * PRD §12 & AGENT.MD §3.2
+ */
+
+:root {
+  --color-canvas: #F7F6F2;
+  --color-surface: #FFFFFF;
+  --color-border: #E4E2DC;
+  --color-ink: #141413;
+  --color-muted: #57554F;
+
+  /* Single confident CTA accent */
+  --color-accent: #E84A27;
+  --color-accent-hover: #C93B1B;
+
+  /* Semantic status colors */
+  --color-status-success-bg: #ECFDF3;
+  --color-status-success-ink: #166534;
+  --color-status-warning-bg: #FEF3C7;
+  --color-status-warning-ink: #92400E;
+  --color-status-error-bg: #FEE2E2;
+  --color-status-error-ink: #991B1B;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
