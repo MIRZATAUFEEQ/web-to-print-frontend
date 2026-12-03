@@ -24,7 +24,7 @@ import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { useAuth } from "@/context/auth-context";
-import { ApiClientError, catalogApi, designerApi } from "@/lib/api-client";
+import { ApiClientError, catalogApi, designerApi, proofsApi } from "@/lib/api-client";
 import { loadPendingConfiguratorState } from "@/lib/configurator-helpers";
 import {
   clampElementInsideSafeBounds,
@@ -125,6 +125,9 @@ export function DesignerWorkspace() {
   const router = useRouter();
   const searchParams = useSearchParams();
   const { accessToken } = useAuth();
+  const orderIdParam = searchParams.get("orderId");
+  const orderItemIdParam = searchParams.get("itemId");
+  const initialDesignIdParam = searchParams.get("designId");
 
   const [booting, setBooting] = useState(true);
   const [bootError, setBootError] = useState<string | null>(null);
@@ -167,6 +170,7 @@ export function DesignerWorkspace() {
     try {
       const paramDesignId = searchParams.get("designId");
       const paramProductSlug = searchParams.get("productSlug");
+      const paramProductId = searchParams.get("productId");
       const paramMode = searchParams.get("mode");
       const pendingConfig = loadPendingConfiguratorState();
 
@@ -208,8 +212,14 @@ export function DesignerWorkspace() {
         return;
       }
 
+      const productByIdSlug = paramProductId
+        ? productsRes.items.find((p) => p.id === paramProductId)?.slug
+        : undefined;
       const targetSlug =
-        paramProductSlug ?? pendingConfig?.productSlug ?? productsRes.items[0]?.slug;
+        paramProductSlug ??
+        productByIdSlug ??
+        pendingConfig?.productSlug ??
+        productsRes.items[0]?.slug;
       if (!targetSlug) {
         throw new Error("No active products are configured yet.");
       }
@@ -602,9 +612,20 @@ export function DesignerWorkspace() {
         saved,
         ...prev.filter((existing) => existing.id !== saved.id),
       ]);
-      setStatusMessage(`Design "${saved.name}" saved cleanly to your account.`);
+      setStatusMessage(
+        orderIdParam
+          ? `Design "${saved.name}" updated — order proof revision created.`
+          : `Design "${saved.name}" saved cleanly to your account.`
+      );
       setPreviewOpen(false);
-      router.replace(`/designer?designId=${encodeURIComponent(saved.id)}`);
+      const nextQuery = new URLSearchParams({ designId: saved.id });
+      if (orderIdParam) {
+        nextQuery.set("orderId", orderIdParam);
+      }
+      if (orderItemIdParam) {
+        nextQuery.set("itemId", orderItemIdParam);
+      }
+      router.replace(`/designer?${nextQuery.toString()}`);
       return saved;
     } catch (err: unknown) {
       setActionError(
@@ -616,6 +637,48 @@ export function DesignerWorkspace() {
     } finally {
       setSaving(false);
     }
+  }
+
+  async function handleSubmitOrderProofRevision() {
+    if (!accessToken || !orderIdParam) {
+      return;
+    }
+    const wasAlreadyLinkedDesign = Boolean(initialDesignIdParam);
+    const saved = await persistCurrentDesign();
+    if (!saved) {
+      return;
+    }
+
+    if (!wasAlreadyLinkedDesign) {
+      setSaving(true);
+      try {
+        await proofsApi.createRevision(
+          orderIdParam,
+          {
+            ...(orderItemIdParam ? { order_item_id: orderItemIdParam } : {}),
+            saved_design_id: saved.id,
+            design_json: saved.design_json,
+            ...(saved.uploaded_artwork_path
+              ? { uploaded_artwork_path: saved.uploaded_artwork_path }
+              : {}),
+            note: `Submitted revised artwork "${saved.name}" from designer`,
+          },
+          accessToken
+        );
+      } catch (err: unknown) {
+        setActionError(
+          err instanceof ApiClientError
+            ? err.message
+            : "Unable to create order proof revision."
+        );
+        setSaving(false);
+        return;
+      } finally {
+        setSaving(false);
+      }
+    }
+
+    router.push(`/orders/${encodeURIComponent(orderIdParam)}/proofs`);
   }
 
   async function handleProceedToCheckout() {
@@ -672,13 +735,23 @@ export function DesignerWorkspace() {
     <main className="mx-auto w-full max-w-7xl space-y-5 px-4 py-6 sm:px-6 sm:py-8">
       {/* Top breadcrumb + saved designs switcher */}
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <Link
-          href={`/products/${encodeURIComponent(productDetail.slug)}`}
-          className="inline-flex items-center gap-2 font-mono text-xs uppercase tracking-wider text-muted hover:text-ink"
-        >
-          <ArrowLeft className="h-3.5 w-3.5" aria-hidden="true" />
-          <span>Back to {productDetail.name}</span>
-        </Link>
+        {orderIdParam ? (
+          <Link
+            href={`/orders/${encodeURIComponent(orderIdParam)}/proofs`}
+            className="inline-flex items-center gap-2 font-mono text-xs uppercase tracking-wider text-accent hover:underline"
+          >
+            <ArrowLeft className="h-3.5 w-3.5" aria-hidden="true" />
+            <span>Back to Order Proofs</span>
+          </Link>
+        ) : (
+          <Link
+            href={`/products/${encodeURIComponent(productDetail.slug)}`}
+            className="inline-flex items-center gap-2 font-mono text-xs uppercase tracking-wider text-muted hover:text-ink"
+          >
+            <ArrowLeft className="h-3.5 w-3.5" aria-hidden="true" />
+            <span>Back to {productDetail.name}</span>
+          </Link>
+        )}
 
         <div className="flex flex-wrap items-center gap-2">
           {savedDesigns.length > 0 ? (
@@ -808,15 +881,27 @@ export function DesignerWorkspace() {
                 <Save className="h-3.5 w-3.5" aria-hidden="true" />
                 <span>{activeDesignId ? "Update Saved Design" : "Save Design"}</span>
               </Button>
-              <Button
-                variant="primary"
-                size="sm"
-                loading={saving}
-                onClick={() => void handleProceedToCheckout()}
-              >
-                <span>Save &amp; Proceed to Checkout</span>
-                <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
-              </Button>
+              {orderIdParam ? (
+                <Button
+                  variant="primary"
+                  size="sm"
+                  loading={saving}
+                  onClick={() => void handleSubmitOrderProofRevision()}
+                >
+                  <span>Submit Revised Proof &amp; Return</span>
+                  <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
+                </Button>
+              ) : (
+                <Button
+                  variant="primary"
+                  size="sm"
+                  loading={saving}
+                  onClick={() => void handleProceedToCheckout()}
+                >
+                  <span>Save &amp; Proceed to Checkout</span>
+                  <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
+                </Button>
+              )}
             </div>
           </div>
         </div>

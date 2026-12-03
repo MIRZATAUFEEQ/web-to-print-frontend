@@ -186,3 +186,4 @@ export { catalogApi, type CatalogFetchOptions } from "./api/catalog";
 export { designerApi, type DesignerRequestOptions } from "./api/designer";
 export { ordersApi, type OrdersRequestOptions } from "./api/orders";
 export { pricingApi, type PricingFetchOptions } from "./api/pricing";
+export { proofsApi, type ProofsRequestOptions } from "./api/proofs";
