@@ -47,6 +47,37 @@ function isApiErrorBody(value: unknown): value is ApiErrorBody {
   );
 }
 
+interface MultipartRequestOptions extends Omit<RequestInit, "body"> {
+  body: FormData;
+  accessToken?: string;
+}
+
+async function parseErrorResponse(response: Response): Promise<never> {
+  let parsedBody: unknown = null;
+  const contentType = response.headers.get("content-type") ?? "";
+  if (contentType.includes("application/json")) {
+    try {
+      parsedBody = (await response.json()) as unknown;
+    } catch {
+      parsedBody = null;
+    }
+  }
+
+  if (isApiErrorBody(parsedBody)) {
+    throw new ApiClientError(
+      response.status,
+      parsedBody.error.code,
+      parsedBody.error.message,
+      parsedBody.error.details
+    );
+  }
+  throw new ApiClientError(
+    response.status,
+    "HTTP_ERROR",
+    `Request failed with status ${response.status}`
+  );
+}
+
 /**
  * Executes a typed JSON request against web-to-print-api with normalized error handling.
  */
@@ -69,12 +100,64 @@ export async function apiRequest<TResponse>(
 
   const url = `${getApiBaseUrl()}${path.startsWith("/") ? path : `/${path}`}`;
 
+  const init: RequestInit = {
+    ...rest,
+    headers,
+  };
+  if (body !== undefined) {
+    init.body = JSON.stringify(body);
+  }
+
+  let response: Response;
+  try {
+    response = await fetch(url, init);
+  } catch (err: unknown) {
+    const message =
+      err instanceof Error ? err.message : "Network request failed";
+    throw new ApiClientError(0, "NETWORK_ERROR", message);
+  }
+
+  if (!response.ok) {
+    return parseErrorResponse(response);
+  }
+
+  const contentType = response.headers.get("content-type") ?? "";
+  if (contentType.includes("application/json")) {
+    try {
+      return (await response.json()) as TResponse;
+    } catch {
+      return null as TResponse;
+    }
+  }
+  return null as TResponse;
+}
+
+/**
+ * Executes a multipart/form-data upload against web-to-print-api with normalized error handling.
+ */
+export async function apiMultipartRequest<TResponse>(
+  path: string,
+  options: MultipartRequestOptions
+): Promise<TResponse> {
+  const { body, accessToken, headers: customHeaders, ...rest } = options;
+  const headers = new Headers(customHeaders);
+
+  if (!headers.has("Accept")) {
+    headers.set("Accept", "application/json");
+  }
+  if (accessToken) {
+    headers.set("Authorization", `Bearer ${accessToken}`);
+  }
+
+  const url = `${getApiBaseUrl()}${path.startsWith("/") ? path : `/${path}`}`;
+
   let response: Response;
   try {
     response = await fetch(url, {
       ...rest,
+      method: rest.method ?? "POST",
       headers,
-      body: body !== undefined ? JSON.stringify(body) : null,
+      body,
     });
   } catch (err: unknown) {
     const message =
@@ -82,33 +165,11 @@ export async function apiRequest<TResponse>(
     throw new ApiClientError(0, "NETWORK_ERROR", message);
   }
 
-  let parsedBody: unknown = null;
-  const contentType = response.headers.get("content-type") ?? "";
-  if (contentType.includes("application/json")) {
-    try {
-      parsedBody = (await response.json()) as unknown;
-    } catch {
-      parsedBody = null;
-    }
-  }
-
   if (!response.ok) {
-    if (isApiErrorBody(parsedBody)) {
-      throw new ApiClientError(
-        response.status,
-        parsedBody.error.code,
-        parsedBody.error.message,
-        parsedBody.error.details
-      );
-    }
-    throw new ApiClientError(
-      response.status,
-      "HTTP_ERROR",
-      `Request failed with status ${response.status}`
-    );
+    return parseErrorResponse(response);
   }
 
-  return parsedBody as TResponse;
+  return (await response.json()) as TResponse;
 }
 
 export const apiClient = {
@@ -119,3 +180,9 @@ export const apiClient = {
     });
   },
 };
+
+export { authApi, type AuthLogoutResponse } from "./api/auth";
+export { catalogApi, type CatalogFetchOptions } from "./api/catalog";
+export { designerApi, type DesignerRequestOptions } from "./api/designer";
+export { ordersApi, type OrdersRequestOptions } from "./api/orders";
+export { pricingApi, type PricingFetchOptions } from "./api/pricing";

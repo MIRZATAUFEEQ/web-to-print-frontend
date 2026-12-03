@@ -1,7 +1,10 @@
 import type { Metadata } from "next";
 import { IBM_Plex_Sans, JetBrains_Mono, Space_Grotesk } from "next/font/google";
 import type { ReactNode } from "react";
+import { Footer } from "@/components/layout/footer";
+import { Navbar } from "@/components/layout/navbar";
 import { MotionProvider } from "@/components/providers/motion-provider";
+import { AuthProvider } from "@/context/auth-context";
 import "./globals.css";
 
 const spaceGrotesk = Space_Grotesk({
@@ -37,7 +40,15 @@ export default function RootLayout({ children }: { children: ReactNode }) {
       className={`${spaceGrotesk.variable} ${ibmPlexSans.variable} ${jetbrainsMono.variable}`}
     >
       <body className="min-h-screen bg-canvas text-ink antialiased">
-        <MotionProvider>{children}</MotionProvider>
+        <AuthProvider>
+          <MotionProvider>
+            <div className="flex min-h-screen flex-col">
+              <Navbar />
+              <div className="flex-1">{children}</div>
+              <Footer />
+            </div>
+          </MotionProvider>
+        </AuthProvider>
       </body>
     </html>
   );
