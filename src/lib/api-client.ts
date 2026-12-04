@@ -183,6 +183,7 @@ export const apiClient = {
 
 export { authApi, type AuthLogoutResponse } from "./api/auth";
 export { catalogApi, type CatalogFetchOptions } from "./api/catalog";
+export { customerApi, type CustomerRequestOptions } from "./api/customer";
 export { designerApi, type DesignerRequestOptions } from "./api/designer";
 export { ordersApi, type OrdersRequestOptions } from "./api/orders";
 export { pricingApi, type PricingFetchOptions } from "./api/pricing";
