@@ -689,8 +689,13 @@ export function ProofReviewWorkspace({ orderId }: ProofReviewWorkspaceProps) {
                   </div>
                 </div>
 
-                <label className="inline-flex cursor-pointer items-center gap-2 text-xs text-muted">
+                <label
+                  htmlFor="csv-skip-invalid-rows"
+                  className="inline-flex cursor-pointer items-center gap-2 text-xs text-muted"
+                >
                   <input
+                    id="csv-skip-invalid-rows"
+                    name="skip_invalid_rows"
                     type="checkbox"
                     checked={skipInvalidCsvRows}
                     onChange={(e) => setSkipInvalidCsvRows(e.target.checked)}
@@ -825,8 +830,13 @@ export function ProofReviewWorkspace({ orderId }: ProofReviewWorkspaceProps) {
                 <>
                   {/* Explicit Approval Form */}
                   <div className="space-y-3 rounded-industrial border border-border bg-canvas p-4">
-                    <label className="flex cursor-pointer items-start gap-2.5 text-xs leading-relaxed text-ink">
+                    <label
+                      htmlFor="proof-approval-confirm"
+                      className="flex cursor-pointer items-start gap-2.5 text-xs leading-relaxed text-ink"
+                    >
                       <input
+                        id="proof-approval-confirm"
+                        name="approval_confirmed"
                         type="checkbox"
                         checked={approvalChecked}
                         onChange={(e) => setApprovalChecked(e.target.checked)}

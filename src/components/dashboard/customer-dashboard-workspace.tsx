@@ -21,7 +21,6 @@ import type { AuthMeResponse } from "@/types/auth";
 import type {
   CustomerDashboardSummary,
   CustomerOrderSummary,
-  ReorderOrderResult,
 } from "@/types/customer";
 import type { OrderStage } from "@/types/domain";
 import { AccountProfilePanel } from "./account-profile-panel";
@@ -162,19 +161,16 @@ export function CustomerDashboardWorkspace() {
     [refreshSession]
   );
 
-  const handleOrderReordered = useCallback(
-    async (_result: ReorderOrderResult) => {
-      await loadDashboard();
-      if (stageFilter !== "all" && accessToken) {
-        const listRes = await customerApi.listOrders(accessToken, {
-          stage: stageFilter,
-          limit: 50,
-        });
-        setFilteredOrders(listRes.orders);
-      }
-    },
-    [accessToken, loadDashboard, stageFilter]
-  );
+  const handleOrderReordered = useCallback(async () => {
+    await loadDashboard();
+    if (stageFilter !== "all" && accessToken) {
+      const listRes = await customerApi.listOrders(accessToken, {
+        stage: stageFilter,
+        limit: 50,
+      });
+      setFilteredOrders(listRes.orders);
+    }
+  }, [accessToken, loadDashboard, stageFilter]);
 
   const resolvedOrders = filteredOrders ?? dashboard?.recent_orders ?? [];
   const activeUser = dashboard?.account.user ?? user;

@@ -112,6 +112,12 @@ export async function apiRequest<TResponse>(
   try {
     response = await fetch(url, init);
   } catch (err: unknown) {
+    if (
+      init.signal?.aborted ||
+      (err instanceof Error && err.name === "AbortError")
+    ) {
+      throw err;
+    }
     const message =
       err instanceof Error ? err.message : "Network request failed";
     throw new ApiClientError(0, "NETWORK_ERROR", message);
@@ -160,6 +166,12 @@ export async function apiMultipartRequest<TResponse>(
       body,
     });
   } catch (err: unknown) {
+    if (
+      rest.signal?.aborted ||
+      (err instanceof Error && err.name === "AbortError")
+    ) {
+      throw err;
+    }
     const message =
       err instanceof Error ? err.message : "Network request failed";
     throw new ApiClientError(0, "NETWORK_ERROR", message);
@@ -181,6 +193,7 @@ export const apiClient = {
   },
 };
 
+export { adminApi, type AdminRequestOptions } from "./api/admin";
 export { authApi, type AuthLogoutResponse } from "./api/auth";
 export { catalogApi, type CatalogFetchOptions } from "./api/catalog";
 export { customerApi, type CustomerRequestOptions } from "./api/customer";

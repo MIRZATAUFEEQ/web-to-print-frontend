@@ -89,7 +89,8 @@ export function Navbar() {
   const displayName = user ? user.full_name || user.email : "";
 
   return (
-    <header className="sticky top-0 z-40 border-b border-border bg-surface/95 backdrop-blur-sm">
+    <>
+      <header className="sticky top-0 z-40 border-b border-border bg-surface/95 backdrop-blur-sm">
       <div className="mx-auto flex max-w-6xl items-center justify-between gap-3 px-4 py-3 sm:px-6">
         <Link
           href="/"
@@ -197,9 +198,10 @@ export function Navbar() {
           )}
         </button>
       </div>
+    </header>
 
-      {mobileOpen ? (
-        <div className="fixed inset-0 z-50 lg:hidden">
+    {mobileOpen ? (
+      <div className="fixed inset-0 z-50 lg:hidden">
           <div
             className="fixed inset-0 bg-ink/40 backdrop-blur-[1px]"
             aria-hidden="true"
@@ -313,6 +315,6 @@ export function Navbar() {
           </aside>
         </div>
       ) : null}
-    </header>
+    </>
   );
 }

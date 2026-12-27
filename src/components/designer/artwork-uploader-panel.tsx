@@ -148,6 +148,9 @@ export function ArtworkUploaderPanel({
 
           <input
             ref={inputRef}
+            id="finished-artwork-upload"
+            name="artwork_file"
+            aria-label="Upload finished print artwork file (PDF, SVG, AI, PNG)"
             data-testid="finished-artwork-file-input"
             type="file"
             accept=".pdf,.svg,.ai,.png,application/pdf,image/svg+xml,image/png,application/postscript"

@@ -179,6 +179,9 @@ export function DesignerInspector({
           </Button>
           <input
             ref={logoInputRef}
+            id="designer-logo-upload"
+            name="logo_file"
+            aria-label="Upload PNG or SVG logo asset"
             type="file"
             accept=".png,.svg,image/png,image/svg+xml"
             className="hidden"

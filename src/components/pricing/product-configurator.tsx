@@ -584,6 +584,7 @@ export function ProductConfigurator({
                   return (
                     <label
                       key={finish.key}
+                      htmlFor={`finish-${finish.key}`}
                       className={[
                         "flex min-h-[44px] cursor-pointer items-center justify-between gap-3 rounded-industrial border p-3 transition-colors",
                         checked
@@ -593,6 +594,8 @@ export function ProductConfigurator({
                     >
                       <div className="flex items-center gap-3">
                         <input
+                          id={`finish-${finish.key}`}
+                          name={`finishing_${finish.key}`}
                           type="checkbox"
                           checked={checked}
                           onChange={() => toggleFinishingKey(finish.key)}
